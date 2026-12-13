@@ -1,6 +1,6 @@
 [project]
 name = "synapse"
-version = "0.9.21"
+version = "0.9.22"
 description = "2brain-Vault für Agents: brain-CLI mit Guardrails (Policy), Setup, Outlook/Teams über Graph, MCP"
 readme = "README.md"
 license = "Apache-2.0"

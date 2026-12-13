@@ -60,6 +60,7 @@ def test_builtin_roles_are_valid():
     required = {
         "wissens-scout",
         "inbox-kurator",
+        "archiv-pfleger",
         "quellen-importeur",
         "m365-assistent",
         "devops-analyst",
@@ -102,6 +103,7 @@ def test_role_command_and_skill_mapping():
     expected_skills = {
         "wissens-scout": ("brain",),
         "inbox-kurator": ("inbox-einsortieren",),
+        "archiv-pfleger": ("inbox-einsortieren",),
         "quellen-importeur": ("quellen-import",),
         "m365-assistent": ("m365",),
         "devops-analyst": ("devops-dashboard",),

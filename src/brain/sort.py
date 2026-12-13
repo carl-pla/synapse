@@ -1,10 +1,13 @@
 """Einsortieren: verschiebt Notizen aus der Inbox in einen bestehenden Ordner.
 
-Schreibt nur mit `apply=True`. Sonst Trockenlauf. Nie überschreiben, nie löschen.
+Schreibt nur mit `apply=True`. Sonst Trockenlauf. Nie überschreiben. Gelöscht wird nur
+in `archive_cleanup` (alte Dateien in 00_Inbox/archiv, Policy `archiv_loeschen`).
 """
 
 from __future__ import annotations
 
+import os
+import time
 from pathlib import Path
 
 from brain import policy, vault
@@ -12,6 +15,7 @@ from brain.inbox import INBOX_DIR
 from brain.vault import BrainError, nfc
 
 ARCHIVE_DIR = "archiv"  # verarbeitete Rohnotizen: 00_Inbox/archiv
+ARCHIVE_DAYS = 14  # so lange bleibt eine Datei im Archiv, bevor sie gelöscht werden darf
 
 
 def plan(root: Path, name: str, folder: str) -> tuple[Path, Path]:
@@ -45,7 +49,38 @@ def move(root: Path, name: str, folder: str, *, apply: bool = False) -> tuple[Pa
     if apply:
         policy.load().require("einsortieren")
         src.rename(dest)
+        if dest.parent.name == ARCHIVE_DIR:
+            os.utime(dest)  # Archivfrist ab jetzt, nicht ab dem alten Änderungsdatum
     return src, dest
+
+
+def archive_cleanup(
+    root: Path, days: int = ARCHIVE_DAYS, *, apply: bool = False, now: float | None = None
+) -> list[Path]:
+    """Dateien direkt in 00_Inbox/archiv, die länger als `days` Tage unberührt sind.
+
+    Mit `apply=True` löschen (nur mit Policy `archiv_loeschen`). Sonst Trockenlauf.
+    Unterordner, Symlinks und nicht lesbare Dateien (Cloud-Platzhalter) bleiben unberührt.
+    """
+    if days < 1:
+        raise BrainError("--tage muss mindestens 1 sein", code=2)
+    folder = root / INBOX_DIR / ARCHIVE_DIR
+    if not folder.is_dir():
+        return []
+    limit = (time.time() if now is None else now) - days * 86400
+    old = []
+    for path in sorted(folder.iterdir()):
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_mtime >= limit:
+                continue
+        except OSError:
+            continue
+        old.append(path)
+    if apply and old:
+        policy.load().require("archiv_loeschen")
+        for path in old:
+            path.unlink()
+    return old
 
 
 ALLOWED_KEYS = ("type", "status", "up", "related", "tags")

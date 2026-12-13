@@ -39,6 +39,8 @@ def cmd_policy_init(args: argparse.Namespace) -> int:
         data["schreiben"]["modus"] = args.modus
     if args.rueckfrage is not None:
         data["schreiben"]["rueckfrage"] = args.rueckfrage
+    if args.archiv_loeschen is not None:
+        data["schreiben"]["archiv_loeschen"] = args.archiv_loeschen
     if args.web is not None:
         data["web"]["erlaubt"] = args.web
     if args.sandbox:
@@ -346,6 +348,7 @@ def add_parsers(sub, common: argparse.ArgumentParser) -> None:
     p.add_argument("--gesperrt", help="gesperrte Ordner, kommagetrennt (Passwörter immer)")
     p.add_argument("--modus", choices=pol.MODES, help="Schreibmodus")
     _bool_flag(p, "rueckfrage", "move/set/Bearbeiten nur nach Rückfrage")
+    _bool_flag(p, "archiv-loeschen", "alte Dateien in 00_Inbox/archiv löschen dürfen")
     _bool_flag(p, "web", "Websuche erlauben")
     p.add_argument("--sandbox", choices=("auto", "an", "aus"))
     _bool_flag(p, "m365", "Outlook/Teams aktivieren")

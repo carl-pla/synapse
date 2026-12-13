@@ -143,6 +143,30 @@ def test_settings_mode_einsortieren_asks():
     assert "Edit(//c/vault/**)" in s["deny"]
 
 
+def test_settings_archiv_loeschen():
+    base = {"archiv_loeschen": True}
+    s = pol.claude_settings(
+        pol.from_dict({"vault": "C:/v", "schreiben": {"modus": "einsortieren", **base}}),
+        platform="win32",
+    )["permissions"]
+    assert "Bash(brain archiv:*)" in s["ask"]  # rueckfrage = true (Standard)
+    s = pol.claude_settings(
+        pol.from_dict(
+            {"vault": "C:/v", "schreiben": {"modus": "einsortieren", "rueckfrage": False, **base}}
+        ),
+        platform="win32",
+    )["permissions"]
+    assert "Bash(brain archiv:*)" in s["allow"]
+    for data in (
+        {"modus": "einsortieren"},
+        {"modus": "inbox", **base},
+    ):  # kein Flag / Modus zu niedrig
+        s = pol.claude_settings(
+            pol.from_dict({"vault": "C:/v", "schreiben": data}), platform="win32"
+        )["permissions"]
+        assert "Bash(brain archiv:*)" in s["deny"]
+
+
 def test_settings_mode_voll_and_web():
     s = _settings("voll", web={"erlaubt": True})["permissions"]
     assert "Edit(//c/vault/**)" in s["ask"]

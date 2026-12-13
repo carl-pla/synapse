@@ -1,6 +1,6 @@
 {
   "name": "synapse",
-  "version": "0.9.21",
+  "version": "0.9.22",
   "description": "2brain (Obsidian-Vault, PARA) für Agents: brain-CLI mit einstellbaren Guardrails, Setup/Onboarding, Outlook und Teams über Microsoft Graph (nur lesen), MCP für Copilot in VS Code.",
   "author": {
     "name": "Carl Placek"

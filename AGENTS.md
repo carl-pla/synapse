@@ -51,7 +51,8 @@ Version in `pyproject.toml` und `.claude-plugin/plugin.json` gemeinsam erhöhen.
 
 ## Regeln
 
-- Nie löschen. Vorhandene Notizen nicht überschreiben; einzige Ausnahme sind gezielt freigegebene
+- Nie löschen, einzige Ausnahme `brain archiv aufraeumen` (alte Dateien in `00_Inbox/archiv`, nur mit
+  Policy `archiv_loeschen`). Vorhandene Notizen nicht überschreiben; einzige Ausnahme sind gezielt freigegebene
   DevOps-Exporte nach Vorschau, Bestätigung und Prüfung des ursprünglichen Inhalts.
 - `Passwörter/` wird nie gelesen. Gesperrte Ordner aus der Policy ebenso.
 - Tests laufen nur gegen den Fixture-Vault (`tests/conftest.py`) und eine Test-Policy, nie gegen echte Daten.

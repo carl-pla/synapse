@@ -101,6 +101,7 @@ class Policy:
     gesperrt: tuple[str, ...] = ALWAYS_BLOCKED
     modus: str = "inbox"
     rueckfrage: bool = True
+    archiv_loeschen: bool = False  # alte Dateien in 00_Inbox/archiv löschen (brain archiv)
     web: bool = False
     sandbox: str = "auto"  # auto | an | aus
     m365: M365 = field(default_factory=M365)
@@ -126,6 +127,8 @@ class Policy:
                 and self.allows("einsortieren")
                 and self.azdevops.export_bearbeiten
             )
+        if action == "archiv_loeschen":
+            return self.archiv_loeschen and self.allows("einsortieren")
         if action in WRITE_ACTIONS:
             return self.level() >= MODES.index(WRITE_ACTIONS[action])
         if action in ("m365_mail", "m365_teams"):
@@ -165,6 +168,8 @@ def explain(policy: Policy, action: str) -> str:
         "einsortieren": f"Schreibmodus '{policy.modus}' erlaubt kein Einsortieren "
         "(mind. 'einsortieren')",
         "voll": f"Schreibmodus '{policy.modus}' erlaubt keine Änderungen an Notizen",
+        "archiv_loeschen": "Löschen im Inbox-Archiv ist nicht freigegeben "
+        "([schreiben] archiv_loeschen = true und mind. Schreibmodus 'einsortieren')",
         "m365_mail": "Outlook-Mail ist nicht freigegeben ([m365] aktiv / mail = 'lesen')",
         "m365_teams": "Teams ist nicht freigegeben ([m365] aktiv / teams = 'lesen')",
         "m365_senden": "Senden in M365 ist nicht implementiert",
@@ -236,6 +241,9 @@ def from_dict(data: dict, quelle: Path | None = None) -> Policy:
         gesperrt=tuple(gesperrt),
         modus=modus,
         rueckfrage=bool(_expect(schreiben.get("rueckfrage", True), bool, "schreiben.rueckfrage")),
+        archiv_loeschen=bool(
+            _expect(schreiben.get("archiv_loeschen", False), bool, "schreiben.archiv_loeschen")
+        ),
         web=bool(_expect(web.get("erlaubt", False), bool, "web.erlaubt")),
         sandbox=sandbox,
         m365=m365,
@@ -315,7 +323,11 @@ def to_dict(policy: Policy) -> dict:
         "vault": policy.vault,
         "sandbox": policy.sandbox,
         "lesen": {"gesperrt": list(policy.gesperrt)},
-        "schreiben": {"modus": policy.modus, "rueckfrage": policy.rueckfrage},
+        "schreiben": {
+            "modus": policy.modus,
+            "rueckfrage": policy.rueckfrage,
+            "archiv_loeschen": policy.archiv_loeschen,
+        },
         "web": {"erlaubt": policy.web},
         "m365": {
             "aktiv": m.aktiv,
@@ -378,6 +390,8 @@ def claude_settings(policy: Policy, platform: str = sys.platform) -> dict:
     (allow if policy.allows("inbox") else deny).append("Bash(brain inbox import-quelle:*)")
     for cmd in ("move", "set"):
         (write_rule if policy.allows("einsortieren") else deny).append(f"Bash(brain {cmd}:*)")
+    # Löschen: nur alte Dateien in 00_Inbox/archiv, nur mit eigener Freigabe in der Policy
+    (write_rule if policy.allows("archiv_loeschen") else deny).append("Bash(brain archiv:*)")
 
     if policy.m365.aktiv:
         allow.append("Bash(brain m365 whoami:*)")
@@ -468,7 +482,10 @@ def rights_markdown(policy: Policy) -> str:
         f"`brain set`){ask if policy.allows('einsortieren') else ''}",
         f"- {yes if policy.allows('voll') else no} Bestehende Notizen direkt bearbeiten"
         f"{ask if policy.allows('voll') else ''}",
-        f"- {no} Löschen (nie)",
+        f"- {yes if policy.allows('archiv_loeschen') else no} Löschen: nur alte Dateien in "
+        "`00_Inbox/archiv` (`brain archiv aufraeumen`)"
+        f"{ask if policy.allows('archiv_loeschen') else ''}",
+        f"- {no} Löschen sonst (nie)",
         f"- {no} Gesperrte Ordner: {', '.join(f'`{g}`' for g in policy.gesperrt)}",
         f"- {yes if policy.web else no} Websuche",
         f"- {yes if policy.allows('m365_mail') else no} Outlook-Mail lesen (`brain m365 mail`)",

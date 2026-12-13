@@ -106,6 +106,20 @@ def cmd_move(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_archiv_aufraeumen(args: argparse.Namespace) -> int:
+    root = vault.vault_root()
+    old = sort.archive_cleanup(root, args.tage, apply=args.apply)
+    names = [vault.rel(root, p) for p in old]
+    if args.json:
+        _print_json({"files": names, "days": args.tage, "applied": args.apply})
+        return 0
+    verb = "gelöscht" if args.apply else "Trockenlauf, mit --apply löschen"
+    for name in names:
+        print(f"{name} ({verb})")
+    print(f"{len(names)} Datei(en) älter als {args.tage} Tage im Inbox-Archiv")
+    return 0
+
+
 def cmd_set(args: argparse.Namespace) -> int:
     fields = {}
     for pair in args.fields:
@@ -189,6 +203,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("fields", nargs="+", metavar="KEY=VALUE", help="type, status, up, related, tags")
     p.add_argument("--apply", action="store_true", help="wirklich schreiben")
     p.set_defaults(func=cmd_set)
+
+    p = sub.add_parser("archiv", help="Inbox-Archiv pflegen")
+    arch_sub = p.add_subparsers(dest="archiv_command", required=True)
+    p = arch_sub.add_parser(
+        "aufraeumen", parents=[common], help="alte Dateien in 00_Inbox/archiv löschen (Trockenlauf)"
+    )
+    p.add_argument("--tage", type=int, default=sort.ARCHIVE_DAYS, help="Mindestalter in Tagen")
+    p.add_argument("--apply", action="store_true", help="wirklich löschen")
+    p.set_defaults(func=cmd_archiv_aufraeumen)
 
     p = sub.add_parser("related", parents=[common], help="Beziehungen einer Notiz")
     p.add_argument("name")

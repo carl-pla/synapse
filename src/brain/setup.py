@@ -177,6 +177,7 @@ COMMENTS = {
     "gesperrt": "nie lesen/listen (Passwörter ist immer gesperrt)",
     "modus": "aus | inbox | einsortieren | voll",
     "rueckfrage": "move/set und Bearbeiten nur nach Rückfrage (ask)",
+    "archiv_loeschen": "Dateien in 00_Inbox/archiv nach X Tagen löschen (brain archiv aufraeumen)",
     "erlaubt": "WebSearch/WebFetch für den Agent",
     "aktiv": "Outlook/Teams über Microsoft Graph",
     "tenant_id": "aus der Entra-App-Registrierung (kein Secret)",
